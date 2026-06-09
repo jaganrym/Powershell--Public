@@ -1,0 +1,38 @@
+# Install module (if not already)
+# Install-Module AzureAD -Scope CurrentUser
+
+# Connect to Azure AD
+Connect-AzureAD
+
+Write-Host "Fetching users and their managers..."
+
+# Get all users
+$users = Get-AzureADUser -All $true
+
+# Prepare results
+$results = foreach ($user in $users) {
+
+    try {
+        # Get manager
+        $manager = Get-AzureADUserManager -ObjectId $user.ObjectId
+
+        $managerName = $manager.DisplayName
+    }
+    catch {
+        # If no manager assigned
+        $managerName = "No Manager"
+    }
+
+    # Output object
+    [PSCustomObject]@{
+        UserDisplayName    = $user.DisplayName
+        UserPrincipalName  = $user.UserPrincipalName
+        ManagerDisplayName = $managerName
+    }
+}
+
+# Export to CSV
+$outputPath = "C:\Temp\AzureAD_Users_Managers.csv"
+$results | Export-Csv -Path $outputPath -NoTypeInformation -Encoding UTF8
+
+Write-Host "✅ Export completed: $outputPath"
